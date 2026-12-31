@@ -16,6 +16,8 @@
 
 addHouse<-function(DF, at, prob=1, tag="", label="", name="", name2="", description="")  {
 
+	if(!test.ftree(DF)) stop("first argument must be a fault tree")	
+
 	at <- tagconnect(DF, at)
 
 	if(label!="")  {
@@ -31,7 +33,8 @@ addHouse<-function(DF, at, prob=1, tag="", label="", name="", name2="", descript
 
  	tp=9
 
-	info<-test.basic(DF, at,  display_under=NULL, tag="")
+	#info<-test.basic(DF, at,  display_under=NULL, tag="")
+	info<-test_and_set_parent_condition_and_display(DF, at, tp, display_under=NULL)
 	thisID<-info[1]
 	parent<-info[2]
 	gp<-info[3]
@@ -58,9 +61,12 @@ addHouse<-function(DF, at, prob=1, tag="", label="", name="", name2="", descript
 	}
 
 ## apply default tag names if not specified
-	if(tag=="")  {
-		tag<-paste0("H_", thisID)
-	}
+##	if(tag=="")  {
+##		tag<-paste0("H_", thisID)
+##	}
+
+	tag <- assure_valid_tag(tag, DF$Tag, prefix = "H_", id = thisID)
+	
 	
 	Dfrow<-data.frame(
 		ID=	thisID	,

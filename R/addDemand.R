@@ -16,6 +16,8 @@
 
 addDemand<-function(DF, at, mttf, tag="", label="", name="", name2="", description="")  {
 
+	if(!test.ftree(DF)) stop("first argument must be a fault tree")
+
 	at <- tagconnect(DF, at)
 
 	if(label!="")  {
@@ -31,23 +33,25 @@ addDemand<-function(DF, at, mttf, tag="", label="", name="", name2="", descripti
 
 	tp=3
 
-## Model test
-	if(any(DF$Type==5) || any(DF$Type==16)) {
-		stop("Pure Demand event event not permitted in PRA model")
-	}
+## Model test ## now permitting pure demand to go to SCRAM where mu will = 1/MT so that prob~=1.0
+##	if(any(DF$Type==5) || any(DF$Type==16)) {
+##		stop("Pure Demand event event not permitted in PRA model")
+##	}
 
 	display_under<-NULL
 
-	info<-test.basic(DF, at,  display_under, tag)
+	info<-test_and_set_parent_condition_and_display(DF, at, tp, display_under)
 	thisID<-info[1]
 	parent<-info[2]
 	gp<-info[3]
 	condition<-info[4]
 
 ## apply default tag names if not specified
-	if(tag=="")  {
-		tag<-paste0("E_", thisID)
-	}
+##	if(tag=="")  {
+##		tag<-paste0("E_", thisID)
+##	}
+
+	tag <- assure_valid_tag(tag, DF$Tag, prefix = "E_", id = thisID)
 
 	if(!mttf>0)  {stop("demand interval must be greater than zero")}
 
@@ -57,6 +61,8 @@ addDemand<-function(DF, at, mttf, tag="", label="", name="", name2="", descripti
 		Tag=	tag	,
 		Type=	tp	,
 		CFR=	1/mttf	,
+##   It has been agreed that pure demand can be modeled as a GLM with probability=1.0
+##	Perhaps the best way to do this is to set CRT to mission time in Rcpp code
 		PBF=	-1	,
 		CRT=	-1	,
 		MOE=	0	,

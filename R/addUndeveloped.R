@@ -16,7 +16,9 @@
 
 addUndeveloped<-function(DF, at, prob=0, tag="", label="", name="", name2="", description="")  {
 
-  at <- tagconnect(DF, at)
+		if(!test.ftree(DF)) stop("first argument must be a fault tree")
+
+	at <- tagconnect(DF, at)
 
 	if(label!="")  {
 		if(any(DF$Name!="") || any(DF$Name2!="")) {
@@ -40,15 +42,15 @@ addUndeveloped<-function(DF, at, prob=0, tag="", label="", name="", name2="", de
   warning("Undeveloped node with zero probability will be entirely suppressed from graphics")
   }
   
-  info<-test.basic(DF, at,  display_under=NULL, tag)
-  thisID<-info[1]
-  parent<-info[2]
-  gp<-info[3]
-  condition<-info[4]
+	info<-test_and_set_parent_condition_and_display(DF, at, tp, display_under)
+	thisID<-info[1]
+    parent<-info[2]
+    gp<-info[3]
+    condition<-info[4]
 
   if(prob<0 || prob>1)  {stop("probability entry must be between zero and one")}
 
-
+	tag <- assure_valid_tag(tag, DF$Tag, prefix = "E_", id = thisID)
 
   Dfrow<-data.frame(
     ID=	thisID	,

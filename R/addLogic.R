@@ -31,16 +31,6 @@ addLogic<-function(DF, type, at, reversible_cond=FALSE, cond_first=TRUE, human_p
 			stop("Cannot use name convention once label has been established.")
 		}
 	}
-	
-	if(tag!="")  {
-		if (length(which(DF$Tag == tag) != 0)) {
-			stop("tag is not unique")
-		}
-		prefix<-substr(tag,1,2)
-		if(prefix=="E_" || prefix=="G_" || prefix=="H_") {
-			stop("Prefixes 'E_', 'G_', and 'H_' are reserved for auto-generated tags.")
-		}
-	}
 
 
 	if(type=="atleast") {
@@ -52,23 +42,23 @@ addLogic<-function(DF, type, at, reversible_cond=FALSE, cond_first=TRUE, human_p
 		or = 10,
 		and = 11,
 		inhibit=12,
-		alarm=13,
+		## alarm=13, # alarm has been depreciated
 		cond=14,
 		conditional =14,
 		priority=14,
 		comb=15,
 		vote=15,
-		## atleast=16, # not allowed by addLogic
+		## atleast=16, # not to be set in FaultTree::addLogic
 		stop("gate type not recognized")
 	)
 
-## model test
-	if(type==13 || type==15) {
+## model test Not sure what was intended here, but SCRAM cannot handle these types
+#	if(type==13 || type==15) {
 ## This proposed addition will be RAM model
-		if(any(DF$Type==5) || any(DF$Type==16)) {
-			stop("RAM system event event called for in PRA model")
-		}
-	}
+#		if(any(DF$Type==5) || any(DF$Type==16)) {
+#			stop("RAM system event event called for in PRA model")
+#		}
+#	}
 
 
 	parent<-which(DF$ID== at)
@@ -89,22 +79,26 @@ addLogic<-function(DF, type, at, reversible_cond=FALSE, cond_first=TRUE, human_p
 		}
 	}
 
-	condition=0
-	if(DF$Type[parent]>11&& DF$Type[parent]<15 )  {
-		if(length(which(DF$CParent==at))>1)  {
-		stop("connection slot not available")
-		}
-		if( length(which(DF$CParent==at))==0)  {
-			if(DF$Cond_Code[parent]<10)  {
-				condition=1
+	condition=0					
+	if(DF$Type[parent]==12 || DF$Type[parent]==14)  {	# address only cases where parent is INHILBIT OR PRIORITY
+		if(length(which(DF$CParent==at))>1)  {				
+		stop("connection slot not available")			# can't have more than one other child of this parent
+		}				
+		if( length(which(DF$CParent==at))==0)  {				
+			if(DF$Cond_Code[parent]<10)  {				# as long as default condition_first=TRUE in parent 
+				condition=1								# go ahead and list this first to be added element as the condition
+			}			
+		}else{				
+##  length(which(DF$CParent==at))==1					# if there is another child to this parent gate
+			if(DF$Cond_Code[parent]>9)  {				# The parent gate was created with condition_first=FALSE so
+				condition=1								# go ahead and set the condition=1 on this second to be add element
+			}else{			
+			if(tp==5){			
+				stop("you have added a House event second to INHIBIT without setting condition_first=FALSE in the addLogic call")		
+				}
 			}
-		}else{
-##  length(which(DF$CParent==at))==1
-			if(DF$Cond_Code[parent]>9)  {
-				condition=1
-			}
-		}
-	}
+		}				
+	}					
 
 
 ## default is non-reversible, so
@@ -131,16 +125,18 @@ addLogic<-function(DF, type, at, reversible_cond=FALSE, cond_first=TRUE, human_p
 
 	p1=-1
 	p2=-1
-	if(tp == 13) {
-		if(human_pbf < 0 || human_pbf >1) {
-			stop(paste0("alarm gate at ID ", as.character(thisID), " requires human failure probability value"))
-		}
-		p1<-human_pbf
-	}else{
-		if(!is.null(human_pbf)) {
-			warning(paste0("human failure probability for  non-alarm gate at ID ",as.character(thisID), " has been ignored"))
-		}
-	}
+	
+## Alarm gate has been depreciated	
+##	if(tp == 13) {
+##		if(human_pbf < 0 || human_pbf >1) {
+##			stop(paste0("alarm gate at ID ", as.character(thisID), " requires human failure probability value"))
+##		}
+##		p1<-human_pbf
+##	}else{
+##		if(!is.null(human_pbf)) {
+##			warning(paste0("human failure probability for  non-alarm gate at ID ",as.character(thisID), " has been ignored"))
+##		}
+##	}
 
 
 	if(tp==15) {
@@ -157,9 +153,12 @@ addLogic<-function(DF, type, at, reversible_cond=FALSE, cond_first=TRUE, human_p
 	}
 
 ## apply default tag names if not specified
-	if(tag=="")  {
-		tag<-paste0("G_", thisID)
-	}
+##	if(tag=="")  {
+##		tag<-paste0("G_", thisID)
+##	} 
+	
+	tag <- assure_valid_tag(tag, DF$Tag, prefix = "G_", id = thisID)
+	
 	
 	Dfrow<-data.frame(
 		ID=	thisID	,

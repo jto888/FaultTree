@@ -16,6 +16,8 @@
 
 addLatent<-function(DF, at, mttf, mttr=NULL, inspect=NULL, risk="mean", 
 		 display_under=NULL, tag="", label="", name="",name2="", description="")  {
+		 
+	if(!test.ftree(DF)) stop("first argument must be a fault tree")			 
 
 	at <- tagconnect(DF, at)
 
@@ -37,7 +39,7 @@ addLatent<-function(DF, at, mttf, mttr=NULL, inspect=NULL, risk="mean",
 		etp<-4
 	}
 
-	info<-test.basic(DF, at,  display_under, tag)
+	info<-test_and_set_parent_condition_and_display(DF, at, tp, display_under)
 	thisID<-info[1]
 	parent<-info[2]
 	gp<-info[3]
@@ -79,7 +81,7 @@ addLatent<-function(DF, at, mttf, mttr=NULL, inspect=NULL, risk="mean",
 ## Now it is okay to set mttr to -1 for ftree entry
 	if(is.null(mttr) || !mttr>0) { mttr<- (-1)}
 
-
+	tag <- assure_valid_tag(tag, DF$Tag, prefix = "E_", id = thisID)
 
 	Dfrow<-data.frame(
 		ID=	thisID	,

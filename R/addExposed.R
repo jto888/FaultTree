@@ -16,6 +16,8 @@
 
  addExposed<-function (DF, at, mttf, dist="exponential", param=NULL, display_under=NULL, 
 		tag="", exposure=NULL, label="", name="",name2="", description="")  {
+		
+	if(!test.ftree(DF)) stop("first argument must be a fault tree")		
 
 	at <- tagconnect(DF, at)
 
@@ -32,7 +34,7 @@
 
   	tp <-5
 
-	info<-test.basic(DF, at,  display_under, tag)
+	info<-test_and_set_parent_condition_and_display(DF, at, tp, display_under)
 	thisID<-info[1]
 	parent<-info[2]
 	gp<-info[3]
@@ -106,12 +108,15 @@ if( !mt>0) {
 
 
 ## Avoid conflicts with default tag names
-	if(tag=="top") {stop("'top' is a reserved tag name")}
-	if(length(tag)>2){
-		if(substr(tag,1,2)=="E_" || substr(tag,1,2)=="G_" || substr(tag,1,2)=="H_") {
-		stop("tag prefixes E_, G_ and H_ are reserved for MEF defaults")
-		}
-	}
+##	if(tag=="top") {stop("'top' is a reserved tag name")}
+##	if(length(tag)>2){
+##		if(substr(tag,1,2)=="E_" || substr(tag,1,2)=="G_" || substr(tag,1,2)=="H_") {
+##		stop("tag prefixes E_, G_ and H_ are reserved for MEF defaults")
+##		}
+##	}
+
+	tag <- assure_valid_tag(tag, DF$Tag, prefix = "E_", id = thisID)
+
 
 ## apply default tag names if not specified
 	if(tag=="")  {

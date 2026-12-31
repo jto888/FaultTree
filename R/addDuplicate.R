@@ -37,21 +37,24 @@ addDuplicate<-function(DF, at, dup_id=NULL, dup_of=NULL, display_under=NULL, col
 ## Since AND gates are calculated in binary fashion, these too should not require a connection limit
 ## All specialty gates must be limited to binary feeds only
 
-	condition=0
-	if(DF$Type[parent]>11&& DF$Type[parent]<15 )  {
-		if(length(which(DF$CParent==at))>1)  {
-		stop("connection slot not available")
-		}
-		if( length(which(DF$CParent==at))==0)  {
-			if(DF$Cond_Code[parent]<10)  {
-				condition=1
-			}
-		}else{
-##  length(which(DF$CParent==at))==1
-			if(DF$Cond_Code[parent]>9)  {
-				condition=1
-			}
-		}
+	condition=0					
+	if(DF$Type[parent]==12 || DF$Type[parent]==14)  {		# address only cases where parent is INHILBIT OR PRIORITY
+		if(length(which(DF$CParent==at))>1)  {				
+		stop("connection slot not available")				# can't have more than one other child to this parent
+		}				
+		if( length(which(DF$CParent==at))==0)  {				
+			if(DF$Cond_Code[parent]<10)  {					# as long as (default) condition_first=TRUE in parent 
+				condition=1									# go ahead and list this first to be added element as the condition
+			}			
+		}else{				
+##  length(which(DF$CParent==at))==1						# if there is another child to this parent gate
+			if(DF$Cond_Code[parent]>9)  {					# The parent gate was created with condition_first=FALSE so
+				condition=1									# go ahead and set the condition=1 on this second to be add element
+			}			
+			#if(DF$Type[which(DF$ID==dup_id)]==9){	##  because addDuplicate does not know tp of its target		
+			#	stop("you have added a House event second to INHIBIT without setting condition_first=FALSE in the addLogic call")		
+			#}	### this made no sense. who would duplicate just a House event any way?		
+		}				
 	}
 
 	dup_row<-which(DF$ID==dup_id)
